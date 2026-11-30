@@ -12,6 +12,9 @@ from buffer import clock, queue
 from edit import orders, receipts as cut_receipts
 from edit.cut import submit_cut
 from edit.reconcile import reconcile_cut
+from hold import orders as hold_orders
+from hold.api import submit_hold, submit_release
+from hold.state import describe_hold
 from replay import catalog, close
 from source import frames, program
 from source.ingest import ingest_frame
@@ -26,6 +29,9 @@ ROUTES = {
     ('GET', '/preview'): ('preview', ('program_id', 'start', 'stop')),
     ('POST', '/cut'): ('cut', ('program_id', 'cut_id', 'start', 'stop')),
     ('GET', '/cut_receipt'): ('cut_receipt', ('program_id', 'cut_id')),
+    ('POST', '/hold'): ('hold', ('program_id', 'hold_id', 'start', 'stop')),
+    ('POST', '/release_hold'): ('release_hold', ('program_id', 'hold_id')),
+    ('GET', '/hold'): ('read_hold', ('program_id', 'hold_id')),
     ('POST', '/tick'): ('tick', ('program_id', 'delivery_id')),
     ('GET', '/feed'): ('feed', ('program_id', 'first')),
     ('POST', '/close'): ('close', ('program_id', 'close_id')),
@@ -38,7 +44,8 @@ def initialize_workspace(directory):
     workspace = Workspace(directory)
     workspace.initialize((program.SCHEMA, frames.SCHEMA, clock.SCHEMA, queue.SCHEMA,
                           ledger.SCHEMA, air_receipts.SCHEMA, air_cuts.SCHEMA,
-                          orders.SCHEMA, cut_receipts.SCHEMA, catalog.SCHEMA, close.SCHEMA))
+                          orders.SCHEMA, cut_receipts.SCHEMA, hold_orders.SCHEMA,
+                          catalog.SCHEMA, close.SCHEMA))
     return workspace
 
 
@@ -74,6 +81,17 @@ class RadioAPI:
     def cut_receipt(self, program_id, cut_id):
         identifier(cut_id, 'cut_id')
         return reconcile_cut(self.workspace, self.cut_link, program_id, cut_id).payload()
+
+    def hold(self, program_id, hold_id, start, stop):
+        return submit_hold(self.workspace, program_id, hold_id, start, stop)
+
+    def release_hold(self, program_id, hold_id):
+        return submit_release(self.workspace, program_id, hold_id)
+
+    def read_hold(self, program_id, hold_id):
+        identifier(hold_id, 'hold_id')
+        with self.workspace.transaction() as db:
+            return describe_hold(db, program_id, hold_id)
 
     def tick(self, program_id, delivery_id):
         return asdict(advance_air(self.workspace, program_id, delivery_id))

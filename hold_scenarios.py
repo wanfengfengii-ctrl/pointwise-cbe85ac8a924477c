@@ -27,7 +27,7 @@ class HoldScenarios(RadioTestCase):
         state = self.read_hold()
         self.assertEqual(sorted(state["pending"]), sorted(pending))
         self.assertEqual(sorted(state["omitted"]), sorted(omitted))
-        self.assertEqual(sorted(positions(state["replayed"])), sorted(entries))
+        self.assertEqual(sorted(positions(state["replayed"])), sorted(list(entry) for entry in entries))
 
     def assert_frozen(self, expected, held):
         live = self.feed()

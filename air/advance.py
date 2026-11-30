@@ -33,7 +33,7 @@ def commit_delivery(workspace, program_id, delivery_id):
         readiness = select_air_candidate(db, program, delivery)
         event = None
         if readiness.candidate is not None:
-            event = append_air_event(db, delivery, readiness.candidate)
+            event = append_air_event(db, delivery, readiness.candidate, readiness.hold_id)
         return record_delivery_result(db, delivery, event, readiness.next_due_tick)
 
 

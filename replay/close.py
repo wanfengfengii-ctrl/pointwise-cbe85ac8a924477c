@@ -53,7 +53,8 @@ def close_program(workspace, program_id, close_id):
         readiness = check_close_readiness(db, program_id)
         if not readiness.ready:
             return {**request.payload(), 'pending_cuts': readiness.pending_cuts,
-                    'pending_deliveries': readiness.pending_deliveries}
+                    'pending_deliveries': readiness.pending_deliveries,
+                    'pending_holds': readiness.pending_holds}
         entries = assemble_replay(db, program_id)
         manifest = store_replay_manifest(db, program_id, close_id, entries)
         db.execute('UPDATE close_requests SET replay_id = ? WHERE program_id = ?', (manifest.replay_id, program_id))

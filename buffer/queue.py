@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
+from air.eligibility import select_air_candidate
 from buffer.clock import advance_program_tick, read_program_tick
-from buffer.readiness import assess_readiness
 from source.storage import ServiceError, identifier
 
 
@@ -47,7 +47,8 @@ def reserve_delivery(db, program, delivery_id, aired, omitted):
         tick = read_program_tick(db, program.program_id)
     else:
         tick = advance_program_tick(db, program.program_id)
-        readiness = assess_readiness(db, program, tick, aired, omitted)
+        placeholder = Delivery(delivery_id, program.program_id, tick, None, 'pending')
+        readiness = select_air_candidate(db, program, placeholder, for_reservation=True)
         if readiness.candidate is not None:
             candidate = readiness.candidate.source_sequence
     db.execute(
